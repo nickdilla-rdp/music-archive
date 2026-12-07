@@ -1,0 +1,33 @@
+name: Build and release Windows
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Windows installer and run self-tests
+        shell: powershell
+        run: ./build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MusicArchive-Windows
+          path: |
+            dist/MusicArchive-Setup.exe
+            dist/MusicArchive-Setup.exe.sha256
+      - name: Publish release if version is new
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version=(Get-Content VERSION -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid release version" }
+          $tag="v$version"
+          gh release view $tag --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists"; exit 0 }
+          gh release create $tag dist/MusicArchive-Setup.exe dist/MusicArchive-Setup.exe.sha256 --title "Music Archive $version" --notes-file CHANGELOG.md --target "${{ github.sha }}" --repo "${{ github.repository }}"
+          if ($LASTEXITCODE -ne 0) { throw 'Release creation failed' }
