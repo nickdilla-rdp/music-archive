@@ -19,6 +19,7 @@ jobs:
           path: |
             dist/MusicArchive-Setup.exe
             dist/MusicArchive-Setup.exe.sha256
+            dist/MusicArchive-preview.png
       - name: Publish release if version is new
         shell: pwsh
         env:
